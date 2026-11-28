@@ -1,4 +1,10 @@
-# Dark Orders — Pure Price + History
+# Trading Brain — Indicator Workspace
+
+The home page is a responsive indicator library with search, filters, favorites, and local source uploads. `/account` adds Supabase email-code sign-in, private cloud source storage and account-isolated favorites when configured. Guest storage remains browser-only; importing it to an account requires an explicit action.
+
+**Cloud activation is pending:** Vercel project access was denied and Supabase database inspection timed out during setup. No remote schema or configuration changes were made. See [Cloud setup and security checklist](docs/cloud-setup.md) for the migration, environment variables, email OTP template, and live verification steps. No Oracle installation is required.
+
+## Indicator research
 
 This project contains the standalone price-only Dark Orders TradingView overlay and the separate Trend Predictor study. It is for journaling and context, not an automated trading system. The indicator is not verified in TradingView and does not identify institutional or dark-pool orders.
 
@@ -9,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open `/` or `/ea` to download or copy the Pine source. In TradingView's Pine Editor, **replace all existing code** with the script before saving and adding it to a chart. The source is `public/ea/Dark_Orders_Pure_Price.pine` and has been retained unchanged.
+Open `/` for the indicator workspace or `/ea` to download or copy the Dark Orders Pine source. In TradingView's Pine Editor, **replace all existing code** with the script before saving and adding it to a chart. The source is `public/ea/Dark_Orders_Pure_Price.pine` and has been retained unchanged.
 
 Check changes with `npm test`, `npm run lint`, `npm run typecheck`, and `npm run build`. Browser tests use `npm run test:e2e` after installing Playwright Chromium and running a production build.
 
