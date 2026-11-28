@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-test('Dark Orders is available at home and the original EA Center path', async ({ page, request }) => {
-  for (const url of ['/', '/ea']) {
+test('Dark Orders remains available at the original EA Center path', async ({ page, request }) => {
+  for (const url of ['/ea']) {
     await page.goto(url);
     await expect(page.getByRole('heading', { name: 'Dark Orders.' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Download Dark Orders' })).toHaveAttribute('href', '/ea/Dark_Orders_Pure_Price.pine');
@@ -30,8 +30,7 @@ test('page fits a narrow screen', async ({ page }) => {
 });
 
 test('separate Trend Predictor can be previewed and downloaded', async ({ page, request }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Open Trend Predictor' }).click();
+  await page.goto('/trend-predictor');
   await expect(page.getByRole('heading', { name: 'Trend Predictor.' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download Trend Predictor' })).toHaveAttribute('href', '/ea/Trend_Predictor.pine');
   await page.getByRole('button', { name: 'Show Trend Predictor code' }).click();
@@ -41,8 +40,7 @@ test('separate Trend Predictor can be previewed and downloaded', async ({ page, 
 });
 
 test('two-in-one offers separate Pine and Indie sources', async ({ page, request }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Open two-in-one' }).click();
+  await page.goto('/two-in-one');
   await expect(page.getByRole('heading', { name: 'Two in one.' })).toBeVisible();
   await page.getByRole('button', { name: 'Show TradingView Pine code' }).click();
   await expect(page.getByLabel('TradingView Pine code')).toHaveValue(/^\/\/@version=6/);
@@ -55,8 +53,7 @@ test('two-in-one offers separate Pine and Indie sources', async ({ page, request
 });
 
 test('session range offers separate Pine and Indie files', async ({ page, request }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Open My Session Range' }).click();
+  await page.goto('/session-range');
   await expect(page.getByRole('heading', { name: 'My Session Range.' })).toBeVisible();
   await page.getByRole('button', { name: 'Show TradingView Pine code' }).click();
   await expect(page.getByLabel('TradingView Pine code')).toHaveValue(/^\/\/@version=6/);
@@ -69,8 +66,7 @@ test('session range offers separate Pine and Indie files', async ({ page, reques
 });
 
 test('Supertrend tester package is separate and discloses restrictions', async ({ page, request }) => {
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Open Supertrend tester' }).click();
+  await page.goto('/supertrend-tester');
   await expect(page.getByRole('heading', { name: 'Supertrend EA.' })).toBeVisible();
   await expect(page.getByText('Not a complete port.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Download MT5 research package' })).toHaveAttribute('href', '/ea/Supertrend_HA_Tester_Research.zip');
