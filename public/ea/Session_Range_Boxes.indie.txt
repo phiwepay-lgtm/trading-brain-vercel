@@ -16,6 +16,9 @@
 # point is hidden to break the line; it still updates the high and low.
 # Hiding a session only hides its outputs. Sessions are independent and may
 # overlap. No volume, labels, alerts, signals or orders.
+# Colors are adjustable in the indicator Settings: each session has a
+# high/low line color, a midpoint color and a shading color; Shading opacity
+# (0-100) applies to all three fills (12 = 12% opaque).
 # This draft has not been compiled or tested in the user's Indie editor.
 from math import isnan, nan
 from datetime import time
@@ -45,6 +48,16 @@ def make_schedule(start_hour: int, start_min: int, end_hour: int, end_min: int) 
 @param.int('n_start_min', default=0, min=0, max=59, title='New York start minute')
 @param.int('n_end_hour', default=12, min=0, max=23, title='New York end hour')
 @param.int('n_end_min', default=0, min=0, max=59, title='New York end minute')
+@param.color('a_line_color', default=color.TEAL, title='Asian high/low color')
+@param.color('a_mid_color', default=color.AQUA, title='Asian midpoint color')
+@param.color('a_fill_color', default=color.AQUA, title='Asian shading color')
+@param.color('l_line_color', default=color.ORANGE, title='London high/low color')
+@param.color('l_mid_color', default=color.YELLOW, title='London midpoint color')
+@param.color('l_fill_color', default=color.ORANGE, title='London shading color')
+@param.color('n_line_color', default=color.PURPLE, title='New York high/low color')
+@param.color('n_mid_color', default=color.SILVER, title='New York midpoint color')
+@param.color('n_fill_color', default=color.PURPLE, title='New York shading color')
+@param.int('shade_opacity', default=12, min=0, max=100, title='Shading opacity (0-100)')
 @plot.line('asian_high', color=color.TEAL, title='Asian high')
 @plot.line('asian_low', color=color.TEAL, title='Asian low')
 @plot.line('asian_mid', color=color.AQUA, title='Asian mid')
@@ -105,19 +118,29 @@ class Main(MainContext):
         middle = (range_high[0] + range_low[0]) / 2.0 if visible else nan
         return upper, lower, middle
 
-    def calc(self, show_asian, show_london, show_new_york):
+    def calc(self, show_asian, show_london, show_new_york,
+             a_line_color, a_mid_color, a_fill_color,
+             l_line_color, l_mid_color, l_fill_color,
+             n_line_color, n_mid_color, n_fill_color, shade_opacity):
         asian_high, asian_low, asian_mid = self.update_session_range(
             self._asian, self._a_last, self._a_high, self._a_low, show_asian)
         london_high, london_low, london_mid = self.update_session_range(
             self._london, self._l_last, self._l_high, self._l_low, show_london)
         new_york_high, new_york_low, new_york_mid = self.update_session_range(
             self._new_york, self._n_last, self._n_high, self._n_low, show_new_york)
-        asian_fill = color.AQUA(0.12) if not isnan(asian_high) else color.TRANSPARENT
-        london_fill = color.ORANGE(0.12) if not isnan(london_high) else color.TRANSPARENT
-        new_york_fill = color.PURPLE(0.12) if not isnan(new_york_high) else color.TRANSPARENT
-        return (asian_high, asian_low, asian_mid,
-                london_high, london_low, london_mid,
-                new_york_high, new_york_low, new_york_mid,
+        alpha = shade_opacity / 100.0
+        asian_fill = a_fill_color(alpha) if not isnan(asian_high) else color.TRANSPARENT
+        london_fill = l_fill_color(alpha) if not isnan(london_high) else color.TRANSPARENT
+        new_york_fill = n_fill_color(alpha) if not isnan(new_york_high) else color.TRANSPARENT
+        return (plot.Line(asian_high, color=a_line_color),
+                plot.Line(asian_low, color=a_line_color),
+                plot.Line(asian_mid, color=a_mid_color),
+                plot.Line(london_high, color=l_line_color),
+                plot.Line(london_low, color=l_line_color),
+                plot.Line(london_mid, color=l_mid_color),
+                plot.Line(new_york_high, color=n_line_color),
+                plot.Line(new_york_low, color=n_line_color),
+                plot.Line(new_york_mid, color=n_mid_color),
                 plot.Fill(color=asian_fill),
                 plot.Fill(color=london_fill),
                 plot.Fill(color=new_york_fill))
