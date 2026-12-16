@@ -13,7 +13,7 @@ test('Pine session range uses an explicit timezone and developing step plots', (
 
 test('Indie session range uses line plots so the fill is allowed, without a rectangle', () => {
   assert.match(indie, /^# indie:lang_version = 5\n/);
-  for (const text of ['RobMinty', "default='Etc/GMT+5'", 'days=ALL_DAYS', 'self.time[0] in self._session', 'self._session.is_same_period(last_seen[1], self.time[0])', 'range_high[0] = max(range_high[1], self.high[0])', 'range_low[0] = min(range_low[1], self.low[0])', "@plot.line('session_high'", "@plot.line('session_low'", "@plot.fill('session_high', 'session_low'", 'break_plot = last_seen[1] == self.time[1]', 'plot.Fill(color=fill_color)']) assert.ok(indie.includes(text), `Missing ${text}`);
+  for (const text of ['RobMinty', "default='Etc/GMT+5'", 'days=ALL_DAYS', 'self.time[0] in self._session', 'self._session.is_same_period(last_seen[1], self.time[0])', 'range_high[0] = max(range_high[1], self.high[0])', 'range_low[0] = min(range_low[1], self.low[0])', "@plot.line('session_high'", "@plot.line('session_low'", "@plot.fill('session_high', 'session_low'", 'break_plot = last_seen[1] == self.time[1]', 'plot.Fill(color=fill_color)', "@param.color('line_color', default=color.TEAL, title='Range line color')", "@param.color('shade_color', default=color.AQUA, title='Range shading color')", "@param.int('shade_opacity', default=10, min=0, max=100, title='Shading opacity (0-100)')", 'def calc(self, show_session, show_fill, line_color, shade_color, shade_opacity):', 'plot.Line(upper, color=line_color)', 'plot.Line(lower, color=line_color)', 'shade_color(shade_opacity / 100.0)']) assert.ok(indie.includes(text), `Missing ${text}`);
   assert.doesNotMatch(indie, /Rectangle|plot\.candles/);
   // The editor rejected a fill on steps: "Fill can be combined only with lines".
   assert.doesNotMatch(indie, /@plot\.steps|plot\.Steps/);
@@ -36,8 +36,26 @@ test('chart-type-agnostic Session Range Boxes keeps the 15 inputs, 9 lines and 3
     'range_low[0] = min(range_low[1], self.low[0])', 'middle = (range_high[0] + range_low[0]) / 2.0',
     "plot.Fill(color=asian_fill)", "plot.Fill(color=london_fill)", "plot.Fill(color=new_york_fill)",
     'self.high[0]', 'self.low[0]',
+    "@param.color('a_line_color', default=color.TEAL, title='Asian high/low color')",
+    "@param.color('a_mid_color', default=color.AQUA, title='Asian midpoint color')",
+    "@param.color('a_fill_color', default=color.AQUA, title='Asian shading color')",
+    "@param.color('l_line_color', default=color.ORANGE, title='London high/low color')",
+    "@param.color('l_mid_color', default=color.YELLOW, title='London midpoint color')",
+    "@param.color('l_fill_color', default=color.ORANGE, title='London shading color')",
+    "@param.color('n_line_color', default=color.PURPLE, title='New York high/low color')",
+    "@param.color('n_mid_color', default=color.SILVER, title='New York midpoint color')",
+    "@param.color('n_fill_color', default=color.PURPLE, title='New York shading color')",
+    "@param.int('shade_opacity', default=12, min=0, max=100, title='Shading opacity (0-100)')",
+    'plot.Line(asian_high, color=a_line_color)', 'plot.Line(asian_low, color=a_line_color)',
+    'plot.Line(asian_mid, color=a_mid_color)', 'plot.Line(london_high, color=l_line_color)',
+    'plot.Line(london_mid, color=l_mid_color)', 'plot.Line(new_york_high, color=n_line_color)',
+    'plot.Line(new_york_mid, color=n_mid_color)', 'alpha = shade_opacity / 100.0',
+    'asian_fill = a_fill_color(alpha) if not isnan(asian_high) else color.TRANSPARENT',
+    'new_york_fill = n_fill_color(alpha) if not isnan(new_york_high) else color.TRANSPARENT',
   ]) assert.ok(boxes.includes(text), `Missing ${text}`);
-  assert.equal((boxes.match(/^@param\./gm) || []).length, 15);
+  assert.equal((boxes.match(/^@param\.(bool|int)\(/gm) || []).length, 16);
+  assert.equal((boxes.match(/^@param\.color\(/gm) || []).length, 9);
+  assert.equal((boxes.match(/^@param\./gm) || []).length, 25);
   assert.equal((boxes.match(/^@plot\.line\(/gm) || []).length, 9);
   assert.equal((boxes.match(/^@plot\.fill\(/gm) || []).length, 3);
   for (const plot of ['asian_high', 'asian_low', 'asian_mid', 'london_high', 'london_low', 'london_mid', 'new_york_high', 'new_york_low', 'new_york_mid']) {
@@ -62,10 +80,14 @@ test('Heikin Ashi overlay is a separate Indie 5.19+ candles plot', () => {
     'ha_open[0] = (ha_open[1] + ha_close[1]) / 2.0',
     'ha_high = max(self.high[0], ha_open[0], ha_close[0])',
     'ha_low = min(self.low[0], ha_open[0], ha_close[0])',
-    'return plot.Candles(ha_open[0], ha_high, ha_low, ha_close[0])',
+    "@param.color('up_color', default=color.GREEN, title='Up candle color')",
+    "@param.color('down_color', default=color.RED, title='Down candle color')",
+    'def Main(self, up_color, down_color):',
+    'body_color = up_color if ha_close[0] >= ha_open[0] else down_color',
+    'return plot.Candles(ha_open[0], ha_high, ha_low, ha_close[0], color=body_color)',
   ]) assert.ok(overlay.includes(text), `Missing ${text}`);
   assert.equal((overlay.match(/^@plot\./gm) || []).length, 1);
-  assert.doesNotMatch(overlay, /color\.TEAL|self\.volume|@param/);
+  assert.doesNotMatch(overlay, /color\.TEAL|self\.volume/);
 });
 
 test('session range page lists the chart-type agnostic drafts alongside the original pair', () => {

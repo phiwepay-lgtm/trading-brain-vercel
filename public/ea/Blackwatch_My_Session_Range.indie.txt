@@ -12,6 +12,8 @@
 # Heikin Ashi chart type; use a standard Candles/Bars chart with aligned bars.
 # Plots every observed session in loaded history, not only the latest one.
 # UTC-5 fixed EST is Etc/GMT+5; America/New_York follows daylight saving.
+# Colors are adjustable in the indicator Settings: range line color, shading
+# color and shading opacity (0-100, 10 = 10% opaque).
 from math import isnan, nan
 from datetime import time
 from indie import indicator, param, MainContext, MutSeriesF, color, plot
@@ -25,6 +27,9 @@ from indie.schedule import ScheduleRule, Schedule, ALL_DAYS
 @param.int('end_minute', default=0, min=0, max=59, title='End minute')
 @param.str('timezone', default='Etc/GMT+5', title='Timezone (IANA)')
 @param.bool('show_fill', default=True, title='Shade between high and low')
+@param.color('line_color', default=color.TEAL, title='Range line color')
+@param.color('shade_color', default=color.AQUA, title='Range shading color')
+@param.int('shade_opacity', default=10, min=0, max=100, title='Shading opacity (0-100)')
 @plot.line('session_high', color=color.TEAL, title='Developing session high')
 @plot.line('session_low', color=color.TEAL, title='Developing session low')
 @plot.fill('session_high', 'session_low', color=color.AQUA(0.1), title='Session range shading')
@@ -33,7 +38,7 @@ class Main(MainContext):
         rule = ScheduleRule(start=time(hour=start_hour, minute=start_minute), end=time(hour=end_hour, minute=end_minute), days=ALL_DAYS)
         self._session = Schedule(rules=[rule], timezone=timezone)
 
-    def calc(self, show_session, show_fill):
+    def calc(self, show_session, show_fill, line_color, shade_color, shade_opacity):
         last_seen = MutSeriesF.new(init=nan)
         range_high = MutSeriesF.new(init=nan)
         range_low = MutSeriesF.new(init=nan)
@@ -62,5 +67,7 @@ class Main(MainContext):
         visible = show_session and in_session and not break_plot
         upper = range_high[0] if visible else nan
         lower = range_low[0] if visible else nan
-        fill_color = color.AQUA(0.1) if visible and show_fill else color.TRANSPARENT
-        return upper, lower, plot.Fill(color=fill_color)
+        fill_color = shade_color(shade_opacity / 100.0) if visible and show_fill else color.TRANSPARENT
+        return (plot.Line(upper, color=line_color),
+                plot.Line(lower, color=line_color),
+                plot.Fill(color=fill_color))

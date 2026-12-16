@@ -9,11 +9,14 @@
 # not know the candles plot will reject this file. Not compiled in the user's
 # editor. Formulas: haClose = (o+h+l+c)/4; haOpen = (prev haOpen + prev
 # haClose)/2 seeded (o+c)/2 on the first bar; haHigh and haLow contain the body.
-from indie import indicator, plot, color, MutSeriesF
+# Colors are adjustable in the indicator Settings: up and down candle colors.
+from indie import indicator, param, plot, color, MutSeriesF
 
 @indicator('Heikin Ashi Candles', overlay_main_pane=True)
+@param.color('up_color', default=color.GREEN, title='Up candle color')
+@param.color('down_color', default=color.RED, title='Down candle color')
 @plot.candles(title='Heikin Ashi', up_color=color.GREEN, down_color=color.RED)
-def Main(self):
+def Main(self, up_color, down_color):
     ha_close = MutSeriesF.new(init=(self.open[0] + self.high[0] + self.low[0] + self.close[0]) / 4.0)
     ha_open = MutSeriesF.new(init=(self.open[0] + self.close[0]) / 2.0)
     ha_close[0] = (self.open[0] + self.high[0] + self.low[0] + self.close[0]) / 4.0
@@ -23,4 +26,5 @@ def Main(self):
         ha_open[0] = (ha_open[1] + ha_close[1]) / 2.0
     ha_high = max(self.high[0], ha_open[0], ha_close[0])
     ha_low = min(self.low[0], ha_open[0], ha_close[0])
-    return plot.Candles(ha_open[0], ha_high, ha_low, ha_close[0])
+    body_color = up_color if ha_close[0] >= ha_open[0] else down_color
+    return plot.Candles(ha_open[0], ha_high, ha_low, ha_close[0], color=body_color)
