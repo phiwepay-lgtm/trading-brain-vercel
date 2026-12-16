@@ -65,6 +65,20 @@ test('session range offers separate Pine and Indie files', async ({ page, reques
   }
 });
 
+test('session range offers the chart-type agnostic Indie drafts and Heikin Ashi overlay', async ({ page, request }) => {
+  await page.goto('/session-range');
+  await expect(page.getByText('Chart-type agnostic Indie alternative')).toBeVisible();
+  for (const [button, label, file] of [
+    ['Show Indie three-session boxes code', 'Indie three-session boxes code', 'Session_Range_Boxes.indie.txt'],
+    ['Show Indie Heikin Ashi overlay code', 'Indie Heikin Ashi overlay code', 'Heikin_Ashi_Candles.indie.txt'],
+  ]) {
+    await page.getByRole('button', { name: button }).click();
+    await expect(page.getByLabel(label)).toHaveValue(/^# indie:lang_version = 5/);
+    const response = await request.get(`/ea/${file}`);
+    expect(await response.text()).toBe(await readFile(`public/ea/${file}`, 'utf8'));
+  }
+});
+
 test('Supertrend tester package is separate and discloses restrictions', async ({ page, request }) => {
   await page.goto('/supertrend-tester');
   await expect(page.getByRole('heading', { name: 'Supertrend EA.' })).toBeVisible();

@@ -1,0 +1,26 @@
+# indie:lang_version = 5
+# Heikin Ashi Candles - chart overlay draft for Indie 5.19 or newer.
+# Draws independent Heikin Ashi candles on top of the chart candles with the
+# candles plot (@plot.candles / plot.Candles), so it can run on a standard
+# Candles chart together with Session Range Boxes when a native Heiken Ashi
+# chart type rejects custom indicators. Chart candles, real prices, orders and
+# stops are not replaced or changed. Heikin Ashi values are averages, not
+# executable prices. Requires Indie 5.19 or newer: an older editor that does
+# not know the candles plot will reject this file. Not compiled in the user's
+# editor. Formulas: haClose = (o+h+l+c)/4; haOpen = (prev haOpen + prev
+# haClose)/2 seeded (o+c)/2 on the first bar; haHigh and haLow contain the body.
+from indie import indicator, plot, color, MutSeriesF
+
+@indicator('Heikin Ashi Candles', overlay_main_pane=True)
+@plot.candles(title='Heikin Ashi', up_color=color.GREEN, down_color=color.RED)
+def Main(self):
+    ha_close = MutSeriesF.new(init=(self.open[0] + self.high[0] + self.low[0] + self.close[0]) / 4.0)
+    ha_open = MutSeriesF.new(init=(self.open[0] + self.close[0]) / 2.0)
+    ha_close[0] = (self.open[0] + self.high[0] + self.low[0] + self.close[0]) / 4.0
+    if self.bar_index == 0:
+        ha_open[0] = (self.open[0] + self.close[0]) / 2.0
+    else:
+        ha_open[0] = (ha_open[1] + ha_close[1]) / 2.0
+    ha_high = max(self.high[0], ha_open[0], ha_close[0])
+    ha_low = min(self.low[0], ha_open[0], ha_close[0])
+    return plot.Candles(ha_open[0], ha_high, ha_low, ha_close[0])
