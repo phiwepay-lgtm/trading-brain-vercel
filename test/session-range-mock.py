@@ -15,8 +15,8 @@ indie.MainContext = object
 class Colour:
     def __call__(self, alpha): return ('aqua', alpha)
 indie.color = types.SimpleNamespace(TEAL='teal', AQUA=Colour(), TRANSPARENT='transparent')
-indie.plot = types.SimpleNamespace(steps=lambda *a, **kw: lambda cls: cls, fill=lambda *a, **kw: lambda cls: cls,
-                                   Fill=lambda **kw: kw)
+indie.plot = types.SimpleNamespace(line=lambda *a, **kw: lambda cls: cls, steps=lambda *a, **kw: lambda cls: cls,
+                                   fill=lambda *a, **kw: lambda cls: cls, Fill=lambda **kw: kw)
 class Series:
     def __init__(self, init): self.prev = init; self.now = init
     def __getitem__(self, i): return self.now if i == 0 else self.prev
