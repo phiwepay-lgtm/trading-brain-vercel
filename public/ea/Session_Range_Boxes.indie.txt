@@ -1,0 +1,123 @@
+# indie:lang_version = 5
+# Session Range Boxes - developing high, low and midpoint for three sessions.
+# Defaults in America/New_York: Asian 20:00-02:00 (overnight), London
+# 03:00-07:00, New York 08:00-12:00. Change TIMEZONE for another zone; use
+# 'Etc/GMT+5' for fixed UTC-5.
+# Chart-type agnostic: reads only the chart's own time and open/high/low/close
+# bars and returns line and fill plots (no drawings, rectangles, volume or
+# candles plots), so it should run on any chart type that allows custom
+# indicators. On Renko the platform hides indicators. A native Heiken Ashi
+# chart type rejected this custom indicator in the user's editor; use a
+# standard Candles chart instead and, for the old Heikin Ashi look, add the
+# separate Heikin_Ashi_Candles.indie.txt overlay.
+# Bars count toward a session by their open time. The range updates only while
+# the session is active and is hidden (NaN) outside it. When a new period of a
+# session starts with no out-of-session bar after the previous one, the first
+# point is hidden to break the line; it still updates the high and low.
+# Hiding a session only hides its outputs. Sessions are independent and may
+# overlap. No volume, labels, alerts, signals or orders.
+# This draft has not been compiled or tested in the user's Indie editor.
+from math import isnan, nan
+from datetime import time
+from indie import indicator, param, plot, color, MainContext, MutSeriesF
+from indie.schedule import ScheduleRule, Schedule, ALL_DAYS
+
+TIMEZONE = 'America/New_York'
+
+def make_schedule(start_hour: int, start_min: int, end_hour: int, end_min: int) -> Schedule:
+    rule = ScheduleRule(start=time(hour=start_hour, minute=start_min),
+                        end=time(hour=end_hour, minute=end_min), days=ALL_DAYS)
+    return Schedule(rules=[rule], timezone=TIMEZONE)
+
+@indicator('Session Range Boxes', overlay_main_pane=True)
+@param.bool('show_asian', default=True, title='Show Asian session')
+@param.int('a_start_hour', default=20, min=0, max=23, title='Asian start hour')
+@param.int('a_start_min', default=0, min=0, max=59, title='Asian start minute')
+@param.int('a_end_hour', default=2, min=0, max=23, title='Asian end hour')
+@param.int('a_end_min', default=0, min=0, max=59, title='Asian end minute')
+@param.bool('show_london', default=True, title='Show London session')
+@param.int('l_start_hour', default=3, min=0, max=23, title='London start hour')
+@param.int('l_start_min', default=0, min=0, max=59, title='London start minute')
+@param.int('l_end_hour', default=7, min=0, max=23, title='London end hour')
+@param.int('l_end_min', default=0, min=0, max=59, title='London end minute')
+@param.bool('show_new_york', default=True, title='Show New York session')
+@param.int('n_start_hour', default=8, min=0, max=23, title='New York start hour')
+@param.int('n_start_min', default=0, min=0, max=59, title='New York start minute')
+@param.int('n_end_hour', default=12, min=0, max=23, title='New York end hour')
+@param.int('n_end_min', default=0, min=0, max=59, title='New York end minute')
+@plot.line('asian_high', color=color.TEAL, title='Asian high')
+@plot.line('asian_low', color=color.TEAL, title='Asian low')
+@plot.line('asian_mid', color=color.AQUA, title='Asian mid')
+@plot.line('london_high', color=color.ORANGE, title='London high')
+@plot.line('london_low', color=color.ORANGE, title='London low')
+@plot.line('london_mid', color=color.YELLOW, title='London mid')
+@plot.line('new_york_high', color=color.PURPLE, title='New York high')
+@plot.line('new_york_low', color=color.PURPLE, title='New York low')
+@plot.line('new_york_mid', color=color.SILVER, title='New York mid')
+@plot.fill('asian_high', 'asian_low', color=color.AQUA(0.12), title='Asian range')
+@plot.fill('london_high', 'london_low', color=color.ORANGE(0.12), title='London range')
+@plot.fill('new_york_high', 'new_york_low', color=color.PURPLE(0.12), title='New York range')
+class Main(MainContext):
+    def __init__(self, a_start_hour, a_start_min, a_end_hour, a_end_min,
+                 l_start_hour, l_start_min, l_end_hour, l_end_min,
+                 n_start_hour, n_start_min, n_end_hour, n_end_min):
+        self._asian = make_schedule(a_start_hour, a_start_min, a_end_hour, a_end_min)
+        self._london = make_schedule(l_start_hour, l_start_min, l_end_hour, l_end_min)
+        self._new_york = make_schedule(n_start_hour, n_start_min, n_end_hour, n_end_min)
+        self._a_last = self.new_mut_series_f(nan)
+        self._a_high = self.new_mut_series_f(nan)
+        self._a_low = self.new_mut_series_f(nan)
+        self._l_last = self.new_mut_series_f(nan)
+        self._l_high = self.new_mut_series_f(nan)
+        self._l_low = self.new_mut_series_f(nan)
+        self._n_last = self.new_mut_series_f(nan)
+        self._n_high = self.new_mut_series_f(nan)
+        self._n_low = self.new_mut_series_f(nan)
+
+    def update_session_range(self, schedule: Schedule, last_seen: MutSeriesF,
+                             range_high: MutSeriesF, range_low: MutSeriesF,
+                             show: bool) -> tuple[float, float, float]:
+        last_seen[0] = last_seen[1]
+        range_high[0] = range_high[1]
+        range_low[0] = range_low[1]
+        in_session = self.time[0] in schedule
+        new_session = False
+        if in_session:
+            if isnan(last_seen[1]):
+                new_session = True
+            elif not schedule.is_same_period(last_seen[1], self.time[0]):
+                new_session = True
+            if new_session:
+                range_high[0] = self.high[0]
+                range_low[0] = self.low[0]
+            else:
+                range_high[0] = max(range_high[1], self.high[0])
+                range_low[0] = min(range_low[1], self.low[0])
+            last_seen[0] = self.time[0]
+        # If no out-of-session bars were loaded between adjacent sessions of the
+        # same schedule, hide the new session's first point to break the line.
+        break_plot = False
+        if in_session and new_session and not isnan(self.time[1]):
+            break_plot = last_seen[1] == self.time[1]
+        visible = show and in_session and not break_plot
+        upper = range_high[0] if visible else nan
+        lower = range_low[0] if visible else nan
+        middle = (range_high[0] + range_low[0]) / 2.0 if visible else nan
+        return upper, lower, middle
+
+    def calc(self, show_asian, show_london, show_new_york):
+        asian_high, asian_low, asian_mid = self.update_session_range(
+            self._asian, self._a_last, self._a_high, self._a_low, show_asian)
+        london_high, london_low, london_mid = self.update_session_range(
+            self._london, self._l_last, self._l_high, self._l_low, show_london)
+        new_york_high, new_york_low, new_york_mid = self.update_session_range(
+            self._new_york, self._n_last, self._n_high, self._n_low, show_new_york)
+        asian_fill = color.AQUA(0.12) if not isnan(asian_high) else color.TRANSPARENT
+        london_fill = color.ORANGE(0.12) if not isnan(london_high) else color.TRANSPARENT
+        new_york_fill = color.PURPLE(0.12) if not isnan(new_york_high) else color.TRANSPARENT
+        return (asian_high, asian_low, asian_mid,
+                london_high, london_low, london_mid,
+                new_york_high, new_york_low, new_york_mid,
+                plot.Fill(color=asian_fill),
+                plot.Fill(color=london_fill),
+                plot.Fill(color=new_york_fill))
