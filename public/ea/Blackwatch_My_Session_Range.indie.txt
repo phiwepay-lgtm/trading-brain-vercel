@@ -1,11 +1,15 @@
 # indie:lang_version = 5
 # Blackwatch Advisory - My Session Range: developing session-range draft.
 # Inspired by Blackwatch Advisory's modification of RobMinty's FXN Asian Session Range.
-# Plot the session's running high and low as steps, with optional shading.
+# Plot the session's running high and low as solid lines, with optional shading.
+# Indie fills can only join line plots, so the two session plots are lines
+# rather than steps: the editor rejected the shaded step plot with "Fill can
+# be combined only with lines". Steps were dropped; the running high and low
+# still change only when a new extreme occurs.
 # Uses the chart's high and low, not synthetic Heikin Ashi values.
-# This draft has not been compiled in the user's editor. The user's editor
-# reports that it does not support applying indicators to its HA chart type.
-# Use a supported normal candlestick chart with session-aligned bars.
+# This draft has not been compiled successfully in the user's editor. The
+# user's editor reports "The selected chart type is not supported" for the
+# Heikin Ashi chart type; use a standard Candles/Bars chart with aligned bars.
 # Plots every observed session in loaded history, not only the latest one.
 # UTC-5 fixed EST is Etc/GMT+5; America/New_York follows daylight saving.
 from math import isnan, nan
@@ -21,8 +25,8 @@ from indie.schedule import ScheduleRule, Schedule, ALL_DAYS
 @param.int('end_minute', default=0, min=0, max=59, title='End minute')
 @param.str('timezone', default='Etc/GMT+5', title='Timezone (IANA)')
 @param.bool('show_fill', default=True, title='Shade between high and low')
-@plot.steps('session_high', color=color.TEAL, title='Developing session high')
-@plot.steps('session_low', color=color.TEAL, title='Developing session low')
+@plot.line('session_high', color=color.TEAL, title='Developing session high')
+@plot.line('session_low', color=color.TEAL, title='Developing session low')
 @plot.fill('session_high', 'session_low', color=color.AQUA(0.1), title='Session range shading')
 class Main(MainContext):
     def __init__(self, start_hour, start_minute, end_hour, end_minute, timezone):

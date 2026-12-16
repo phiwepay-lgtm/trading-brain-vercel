@@ -11,10 +11,12 @@ test('Pine session range uses an explicit timezone and developing step plots', (
   assert.doesNotMatch(pine, /box\.new/);
 });
 
-test('Indie session range uses developing step plots without a rectangle', () => {
+test('Indie session range uses line plots so the fill is allowed, without a rectangle', () => {
   assert.match(indie, /^# indie:lang_version = 5\n/);
-  for (const text of ['RobMinty', "default='Etc/GMT+5'", 'days=ALL_DAYS', 'self.time[0] in self._session', 'self._session.is_same_period(last_seen[1], self.time[0])', 'range_high[0] = max(range_high[1], self.high[0])', 'range_low[0] = min(range_low[1], self.low[0])', "@plot.steps('session_high'", "@plot.steps('session_low'", "@plot.fill('session_high', 'session_low'", 'break_plot = last_seen[1] == self.time[1]', 'plot.Fill(color=fill_color)']) assert.ok(indie.includes(text), `Missing ${text}`);
+  for (const text of ['RobMinty', "default='Etc/GMT+5'", 'days=ALL_DAYS', 'self.time[0] in self._session', 'self._session.is_same_period(last_seen[1], self.time[0])', 'range_high[0] = max(range_high[1], self.high[0])', 'range_low[0] = min(range_low[1], self.low[0])', "@plot.line('session_high'", "@plot.line('session_low'", "@plot.fill('session_high', 'session_low'", 'break_plot = last_seen[1] == self.time[1]', 'plot.Fill(color=fill_color)']) assert.ok(indie.includes(text), `Missing ${text}`);
   assert.doesNotMatch(indie, /Rectangle|plot\.candles/);
+  // The editor rejected a fill on steps: "Fill can be combined only with lines".
+  assert.doesNotMatch(indie, /@plot\.steps|plot\.Steps/);
 });
 
 test('Indie running range behavior is checked with a Python mock', () => {
